@@ -5,7 +5,9 @@ Un petit sélecteur interactif de dépôts GitHub pour `lukecoulon`, sans dépen
 ## Utilisation
 
 ```bash
-python3 help.py
+git clone https://github.com/lukeCOULON/help.git
+cd help/
+python3 help.py 
 ```
 
 Le programme récupère les dépôts publics du compte, place les dépôts épinglés en tête quand GitHub les expose, puis clone le choix dans un dossier temporaire. Appuyez sur Entrée pour revenir au menu. Le dossier cloné est supprimé à la fermeture ou lors du choix d’un autre dépôt.
@@ -13,6 +15,8 @@ Le programme récupère les dépôts publics du compte, place les dépôts épin
 Pour conserver le clone pendant les tests :
 
 ```bash
+git clone https://github.com/lukeCOULON/help.git
+cd help/
 python help.py --test
 ```
 
