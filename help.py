@@ -2,8 +2,8 @@
 """Interactive GitHub project helper.
 
 Only Python's standard library is used.  The helper downloads a selected
-repository into a temporary directory and removes it when it exits.  Pass
---test to keep the downloaded directory for inspection.
+repository into a temporary directory and removes its own directory when it
+exits.  Pass --test to keep everything for inspection.
 """
 
 import argparse
@@ -20,8 +20,9 @@ import urllib.request
 
 OWNER = "lukecoulon"
 API = "https://api.github.com"
-CONFIG_NAMES = (".help.json", "help.json")
+CONFIG_NAMES = ("help.json", ".help.json")
 WORKSPACE = None
+PROGRAM_DIR = None
 KEEP = False
 
 
@@ -86,7 +87,7 @@ def repositories():
 
 
 def extra_repositories(base_dir):
-    """Read an optional hidden JSON file from the helper repository."""
+    """Read optional repository entries from the helper configuration."""
     for name in CONFIG_NAMES:
         path = os.path.join(base_dir, name)
         if not os.path.isfile(path):
@@ -110,20 +111,26 @@ def extra_repositories(base_dir):
 
 
 def hidden_indices(base_dir):
-    """Return 1-based menu positions to hide, from the hidden JSON config."""
-    path = os.path.join(base_dir, ".help.json")
-    try:
-        with open(path, encoding="utf-8") as config_file:
-            data = json.load(config_file)
-        values = data.get("hidden", []) if isinstance(data, dict) else []
-        return {int(value) for value in values if int(value) > 0}
-    except (OSError, ValueError, TypeError):
-        return set()
+    """Return 1-based menu positions to hide from help.json or .help.json."""
+    for name in CONFIG_NAMES:
+        path = os.path.join(base_dir, name)
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as config_file:
+                data = json.load(config_file)
+            values = data.get("hidden", []) if isinstance(data, dict) else []
+            return {int(value) for value in values if int(value) > 0}
+        except (OSError, ValueError, TypeError):
+            return set()
+    return set()
 
 
 def cleanup():
     if WORKSPACE and not KEEP and os.path.isdir(WORKSPACE):
         shutil.rmtree(WORKSPACE, ignore_errors=True)
+    if PROGRAM_DIR and not KEEP and os.path.isdir(PROGRAM_DIR):
+        shutil.rmtree(PROGRAM_DIR, ignore_errors=True)
 
 
 def stop_handler(signum, _frame):
@@ -153,11 +160,12 @@ def choose(items):
 
 
 def main():
-    global WORKSPACE, KEEP
+    global WORKSPACE, PROGRAM_DIR, KEEP
     parser = argparse.ArgumentParser(description="Choisir un dépôt GitHub à cloner temporairement.")
     parser.add_argument("--test", action="store_true", help="conserve le dépôt cloné à la fermeture")
     args = parser.parse_args()
     KEEP = args.test
+    PROGRAM_DIR = os.path.dirname(os.path.abspath(__file__))
     atexit.register(cleanup)
     signal.signal(signal.SIGINT, stop_handler)
     if hasattr(signal, "SIGTERM"):
