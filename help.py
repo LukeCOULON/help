@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Interactive GitHub project helper.
 
-Only Python's standard library is used.  The helper downloads a selected
-repository into a temporary directory and removes its own directory when it
-exits.  Pass --test to keep everything for inspection.
+Only Python's standard library is used. The helper clones a selected
+repository beside its own directory and removes both directories when it exits.
+Pass --test to keep them for inspection.
 """
 
 import argparse
@@ -14,7 +14,6 @@ import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 import urllib.error
 import urllib.request
 
@@ -22,7 +21,6 @@ OWNER = "lukecoulon"
 API = "https://api.github.com"
 CONFIG_NAMES = ("help.json", ".help.json")
 WORKSPACE = None
-PROGRAM_DIR = None
 KEEP = False
 
 
@@ -127,10 +125,16 @@ def hidden_indices(base_dir):
 
 
 def cleanup():
+    global WORKSPACE
     if WORKSPACE and not KEEP and os.path.isdir(WORKSPACE):
         shutil.rmtree(WORKSPACE, ignore_errors=True)
-    if PROGRAM_DIR and not KEEP and os.path.isdir(PROGRAM_DIR):
-        shutil.rmtree(PROGRAM_DIR, ignore_errors=True)
+    WORKSPACE = None
+
+
+def cleanup_on_exit(program_dir):
+    cleanup()
+    if not KEEP and os.path.isdir(program_dir):
+        shutil.rmtree(program_dir, ignore_errors=True)
 
 
 def stop_handler(signum, _frame):
@@ -160,19 +164,19 @@ def choose(items):
 
 
 def main():
-    global WORKSPACE, PROGRAM_DIR, KEEP
+    global WORKSPACE, KEEP
     parser = argparse.ArgumentParser(description="Choisir un dépôt GitHub à cloner temporairement.")
-    parser.add_argument("--test", action="store_true", help="conserve le dépôt cloné à la fermeture")
+    parser.add_argument("--test", action="store_true", help="conserve le dépôt cloné et help/ à la fermeture")
     args = parser.parse_args()
     KEEP = args.test
-    PROGRAM_DIR = os.path.dirname(os.path.abspath(__file__))
-    atexit.register(cleanup)
+    program_dir = os.path.dirname(os.path.abspath(__file__))
+    atexit.register(cleanup_on_exit, program_dir)
     signal.signal(signal.SIGINT, stop_handler)
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, stop_handler)
 
     print(f"GitHub helper — dépôts publics de {OWNER}")
-    config_dir = os.path.dirname(os.path.abspath(__file__))
+    config_dir = program_dir
     hidden = hidden_indices(config_dir)
 
     def load_items():
@@ -191,8 +195,15 @@ def main():
                 return 0
             if WORKSPACE:
                 cleanup()
-            WORKSPACE = tempfile.mkdtemp(prefix="github-help-")
-            destination = os.path.join(WORKSPACE, choice["name"])
+            name = choice["name"]
+            if name in ("", ".", "..") or os.path.basename(name) != name:
+                print(f"Nom de dépôt invalide : {name}")
+                continue
+            destination = os.path.join(os.path.dirname(program_dir), name)
+            if os.path.lexists(destination):
+                print(f"Le dossier existe déjà : {destination}")
+                continue
+            WORKSPACE = destination
             print(f"\nClonage de {choice['full_name']}...")
             subprocess.run(["git", "clone", choice["clone_url"], destination], check=True)
             print(f"Dépôt disponible ici : {destination}")

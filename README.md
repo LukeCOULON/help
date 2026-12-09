@@ -10,9 +10,9 @@ cd help/
 python3 help.py 
 ```
 
-Le programme récupère les dépôts publics du compte, place les dépôts épinglés en tête quand GitHub les expose, puis clone le choix dans un dossier temporaire. Appuyez sur Entrée pour revenir au menu. Le dossier cloné est supprimé à la fermeture ou lors du choix d’un autre dépôt.
+Le programme récupère les dépôts publics du compte, place les dépôts épinglés en tête quand GitHub les expose, puis clone le choix à côté du dossier `help/`. Appuyez sur Entrée pour revenir au menu. Le dossier cloné est supprimé à la fermeture ou lors du choix d’un autre dépôt. Le dossier `help/` est également supprimé à la fermeture.
 
-Pour conserver le clone pendant les tests :
+Pour conserver le clone et `help/` pendant les tests :
 
 ```bash
 git clone https://github.com/lukeCOULON/help.git
