@@ -24,6 +24,18 @@ WORKSPACE = None
 KEEP = False
 
 
+def print_banner():
+    title = "ARLU · PROJECT HUB"
+    subtitle = f"GitHub helper — dépôts publics de {OWNER}"
+    if sys.stdout.isatty() and "NO_COLOR" not in os.environ:
+        title = f"\033[38;5;39m\033[1m{title}\033[0m"
+        subtitle = f"\033[38;5;245m{subtitle}\033[0m"
+    print("=" * 58)
+    print(f"  {title}")
+    print(f"  {subtitle}")
+    print("=" * 58)
+
+
 def request_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "help-github-helper"})
     with urllib.request.urlopen(req, timeout=15) as response:
@@ -175,7 +187,7 @@ def main():
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, stop_handler)
 
-    print(f"GitHub helper — dépôts publics de {OWNER}")
+    print_banner()
     config_dir = program_dir
     hidden = hidden_indices(config_dir)
 
